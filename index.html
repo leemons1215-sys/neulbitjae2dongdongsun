@@ -164,7 +164,7 @@ for(let f=4;f>=1;f--){const col=GC[f];
 /* 교실 (부스 이름 없이 교실 번호만, ~는 부스 미운영 교실) */
 function cell(x,y,w,h,s,f,main){
  const u=s[0]==="~";if(u)s=s.slice(1);const col=GC[f],g=mk("g",{});
- mk("rect",u?{x,y,width:w,height:h,rx:3,fill:"var(--mute)","fill-opacity":.22}:{x,y,width:w,height:h,rx:3,fill:col,"fill-opacity":1,stroke:col,"stroke-opacity":1.0},g);
+ mk("rect",u?{x,y,width:w,height:h,rx:3,fill:"var(--mute)","fill-opacity":.22}:{x,y,width:w,height:h,rx:3,fill:col,"fill-opacity":1,stroke:"#8299c5","stroke-opacity":1.0},g);
  const e=mk("text",{x:x+w/2,class:"rm"+(u?" u":""),"text-anchor":"middle"},g),L=s.split("\n");
  L.forEach((t,i)=>{const sp=mk("tspan",{x:x+w/2,y:y+h/2+4-(L.length-1)*6+i*12},e);sp.textContent=t});
  if(!u&&main)USED[f].push([x,x+w]);
