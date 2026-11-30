@@ -84,7 +84,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 <div class="top">
 <button id="auto">▶ 자동 재생</button>
 <button id="reset">처음으로</button>
-<label><input id="tch" type="checkbox" checked> 👮교사 표시</label>
+<label><input id="tch" type="checkbox" checked> 교사 표시</label>
 </div>
 <div class="steps" id="steps"></div>
 <p id="desc"></p>
@@ -96,7 +96,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 </aside>
 <div class="map"><svg id="svg" viewBox="16 0 1000 640" role="img" aria-label="층별 복도 배치와 학생 이동 시뮬레이션"></svg></div>
 </main>
-<div class="cheer" id="cheer"><b>👏 야호~</b><span>교체가 안전하게 끝났다! 🎉</span></div>
+<div class="cheer" id="cheer"><b>👏 짝짝짝~</b><span>안전하게 교체 완료! 🎉</span></div>
 <script>
 const NS="http://www.w3.org/2000/svg",svg=document.getElementById("svg");
 function mk(tag,at,par){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);(par||svg).appendChild(e);return e}
@@ -142,10 +142,10 @@ function showBub(id,xr,xl,y,title,body,loc){
  clearBub();bubOwner=id;
  let T_,L_=[],B_,w;
  if(loc){ /* 교사: 교사명 아래 위치 줄을 기준으로 가로폭, 설명은 그 폭에 맞춰 어절 단위로 줄바꿈 */
-  T_=[title];L_=wrapW(loc,300,true);
+  T_=[title];L_=wrapW(loc,640,true);
   w=Math.max(190,tw(title,true),...L_.map(l=>tw(l,true)))+26;
-  B_=wrapRole(body,w-26);
-  w=Math.max(w,...B_.map(l=>tw(l,false)+26));
+  B_=wrapRole(body,w-18);
+  w=Math.max(w,...B_.map(l=>tw(l,false)+18));
  }else{ /* 교실: 부스명·담당교사 글자 수에 맞춤 */
   T_=wrapW(title,290,true);B_=wrapW(body,290,false);
   w=Math.max(120,...T_.map(l=>tw(l,true)),...B_.map(l=>tw(l,false)))+26;
