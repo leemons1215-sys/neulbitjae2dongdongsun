@@ -321,8 +321,10 @@ function applyFocus(){dots.forEach(d=>d.el.setAttribute("opacity",!focus||d.g===
 const stepsEl=document.getElementById("steps");
 const STEP=[["1부 중","공연 관람 · 참여마당 자유 이동"],["① 1부 종료 및 집합","B팀 교실 앞 집합 · 인원 확인"],["② A팀 퇴장","체육관 → 복도·계단 이동"],["③ B팀 이동","교실 → 체육관 이동"],["④ 2부 시작","A팀 자유 활동 · B팀 착석"]];
 const sb=STEP.map(([n,sub],i)=>{const b=document.createElement("button");b.className="step";b.innerHTML=`<b>${n}</b><span>${sub}</span>`;b.onclick=()=>{stopAuto();go(i)};stepsEl.appendChild(b);return b});
-let cur=0,t0=0,running=false,auto=false,timer=null,last=0;const V=170;
-
+let cur=0,t0=0,running=false,auto=false,paused=false;
+let timer=null,last=0,pauseAt=0,timerDue=0,timerCallback=null;
+const V=170;
+ 
 /* 완료 축하: 메시지 + 박수 소리 + 색종이 */
 let AC=null,cheerT=null;
 function initAudio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}}
@@ -440,33 +442,122 @@ function go(k){
  ui(k);t0=performance.now();running=k>0;
  if(k===0&&auto)timer=setTimeout(()=>go(1),3500);
 }
+
 function frame(now){
- const dt=Math.min(.05,(now-(last||now))/1000);last=now;
- const el=(now-t0)/1000;let done=true;
- dots.forEach(d=>{
-  if(cur===0){if(d.w)wander(d,dt);return}
-  const r=d.run,dist=(el-d.delay[cur])*V;
-  if(dist<=0){setPos(d,r.pts[0]);if(r.len>0)done=false;return}
-  if(dist>=r.len){
-   if(cur===4&&d.g[0]==="A"){if(!d.ws){d.ws=1;setPos(d,r.pts[r.pts.length-1]);initWander(d)}wander(d,dt)}
-   else setPos(d,r.pts[r.pts.length-1]);
-   return}
-  done=false;let i=1;while(r.cum[i]<dist)i++;
-  const f=(dist-r.cum[i-1])/(r.cum[i]-r.cum[i-1]),a=r.pts[i-1],b=r.pts[i];
-  setPos(d,[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
- });
- if(running&&done){running=false;
-  if(cur===4)celebrate();
-  if(auto&&cur<4)timer=setTimeout(()=>go(cur+1),1500);
-  else if(auto)stopAuto()}
- requestAnimationFrame(frame);
+  if(paused){
+    requestAnimationFrame(frame);
+    return;
+  }
+
+  const dt=Math.min(.05,(now-(last||now))/1000);
+  last=now;
+  const el=(now-t0)/1000;
+  let done=true;
+
+  dots.forEach(d=>{
+    if(cur===0){
+      if(d.w)wander(d,dt);
+      return;
+    }
+
+    const r=d.run,dist=(el-d.delay[cur])*V;
+
+    if(dist<=0){
+      setPos(d,r.pts[0]);
+      if(r.len>0)done=false;
+      return;
+    }
+
+    if(dist>=r.len){
+      if(cur===4&&d.g[0]==="A"){
+        if(!d.ws){
+          d.ws=1;
+          setPos(d,r.pts[r.pts.length-1]);
+          initWander(d);
+        }
+        wander(d,dt);
+      } else {
+        setPos(d,r.pts[r.pts.length-1]);
+      }
+      return;
+    }
+
+    done=false;
+    let i=1;
+    while(r.cum[i]<dist)i++;
+
+    const f=(dist-r.cum[i-1])/(r.cum[i]-r.cum[i-1]);
+    const a=r.pts[i-1],b=r.pts[i];
+
+    setPos(d,[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
+  });
+
+  if(running&&done){
+    running=false;
+
+    if(auto&&cur<4){
+      scheduleAuto(1500,()=>go(cur+1));
+    } else if(auto){
+      stopAuto();
+    }
+  }
+
+  requestAnimationFrame(frame);
 }
+
 const ab=document.getElementById("auto");
-function stopAuto(){auto=false;clearTimeout(timer);ab.textContent="▶ 자동 재생";stopBGM()}
+
+function stopAuto(){
+  auto=false;
+  paused=false;
+  clearTimeout(timer);
+  timer=null;
+  timerDue=0;
+  timerCallback=null;
+  ab.textContent="▶ 자동 재생";
+}
+
 ab.onclick=()=>{
- if(auto){stopAuto();return}
- auto=true;ab.textContent="⏸ 정지";startBGM();go(0); /* 1부 중 → ① → ② → ③ → ④ 순서로 끝까지 */
+  // 재생 중이라면 일시정지
+  if(auto&&!paused){
+    paused=true;
+    pauseAt=performance.now();
+
+    if(timer){
+      clearTimeout(timer);
+      timer=null;
+      timerDue=Math.max(0,timerDue-pauseAt);
+    }
+
+    ab.textContent="▶ 이어서 재생";
+    return;
+  }
+
+  // 일시정지 상태라면 이어서 재생
+  if(auto&&paused){
+    const now=performance.now();
+    const pauseDuration=now-pauseAt;
+
+    t0+=pauseDuration;
+    last=now;
+    paused=false;
+
+    if(timerDue>0&&timerCallback){
+      const callback=timerCallback;
+      scheduleAuto(timerDue,callback);
+    }
+
+    ab.textContent="⏸ 일시정지";
+    return;
+  }
+
+  // 처음 재생하는 경우
+  auto=true;
+  paused=false;
+  ab.textContent="⏸ 일시정지";
+  go(0);
 };
+
 document.getElementById("reset").onclick=()=>{stopAuto();go(0)};
 document.getElementById("tch").onchange=e=>{clearBub();tl.forEach(t=>t.g.style.display=e.target.checked?"":"none")};
 go(0);requestAnimationFrame(frame);
