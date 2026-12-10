@@ -517,8 +517,9 @@ function stopAuto(){
   ab.textContent="▶ 자동 재생";
 }
 
+
 ab.onclick=()=>{
-  // 재생 중이라면 일시정지
+  // 재생 중이면 일시정지
   if(auto&&!paused){
     paused=true;
     pauseAt=performance.now();
@@ -529,9 +530,33 @@ ab.onclick=()=>{
       timerDue=Math.max(0,timerDue-pauseAt);
     }
 
-    ab.textContent="▶ 이어서 재생";
+    ab.textContent="▶ 자동 재생";
     return;
   }
+
+  // 일시정지 상태면 현재 위치부터 이어서 재생
+  if(auto&&paused){
+    const now=performance.now();
+    t0+=now-pauseAt;
+    last=now;
+    paused=false;
+
+    if(timerDue>0&&timerCallback){
+      const callback=timerCallback;
+      scheduleAuto(timerDue,callback);
+    }
+
+    ab.textContent="⏸ 일시정지";
+    return;
+  }
+
+  // 처음 시작할 때만 1부 중부터 시작
+  auto=true;
+  paused=false;
+  ab.textContent="⏸ 일시정지";
+  go(0);
+};
+
 
   // 일시정지 상태라면 이어서 재생
   if(auto&&paused){
